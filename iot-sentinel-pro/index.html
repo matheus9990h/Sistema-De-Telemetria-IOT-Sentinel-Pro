@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>IoT Sentinel Pro — Painel de Telemetria Operacional</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="./src/styles.css" />
+  </head>
+  <body>
+    <div id="app">
+
+      <!-- HEADER -->
+      <header class="header">
+        <div class="header-brand">
+          <div class="brand-icon">
+            <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+              <circle cx="14" cy="14" r="13" stroke="#00d4ff" stroke-width="1.5"/>
+              <circle cx="14" cy="14" r="4" fill="#00d4ff"/>
+              <path d="M14 4 L14 8" stroke="#00d4ff" stroke-width="1.5" stroke-linecap="round"/>
+              <path d="M14 20 L14 24" stroke="#00d4ff" stroke-width="1.5" stroke-linecap="round"/>
+              <path d="M4 14 L8 14" stroke="#00d4ff" stroke-width="1.5" stroke-linecap="round"/>
+              <path d="M20 14 L24 14" stroke="#00d4ff" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div>
+            <span class="brand-name">IoT Sentinel Pro</span>
+            <span class="brand-sub">Sistema de Telemetria Industrial</span>
+          </div>
+        </div>
+        <div class="header-stats">
+          <div class="stat-pill" id="stat-total">
+            <span class="stat-label">Sensores</span>
+            <span class="stat-value" id="count-total">0</span>
+          </div>
+          <div class="stat-pill stat-ok" id="stat-ok">
+            <span class="stat-label">Normais</span>
+            <span class="stat-value" id="count-ok">0</span>
+          </div>
+          <div class="stat-pill stat-warn" id="stat-warn">
+            <span class="stat-label">Limitados</span>
+            <span class="stat-value" id="count-warn">0</span>
+          </div>
+          <div class="stat-pill stat-critical" id="stat-critical">
+            <span class="stat-label">Críticos</span>
+            <span class="stat-value" id="count-critical">0</span>
+          </div>
+        </div>
+        <div class="header-time" id="header-time"></div>
+      </header>
+
+      <!-- MAIN LAYOUT -->
+      <div class="layout">
+
+        <!-- SIDEBAR / FORM -->
+        <aside class="sidebar">
+          <div class="sidebar-section">
+            <h2 class="section-title">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <path d="M8 2v4M8 10v4M2 8h4M10 8h4" stroke="#00d4ff" stroke-width="1.5" stroke-linecap="round"/>
+              </svg>
+              Cadastrar Sensor
+            </h2>
+
+            <form id="sensor-form" autocomplete="off">
+              <div class="field-group">
+                <label class="field-label" for="sensor-name">Nome do Dispositivo</label>
+                <input
+                  class="field-input"
+                  type="text"
+                  id="sensor-name"
+                  placeholder="ex: TEMP-CALDEIRA-01"
+                  maxlength="40"
+                  onblur="this.value = this.value.trim().toUpperCase()"
+                />
+                <span class="field-error" id="err-name"></span>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="sensor-type">Categoria Técnica</label>
+                <select class="field-input" id="sensor-type">
+                  <option value="">Selecionar...</option>
+                  <option value="TEMPERATURA">Temperatura (°C)</option>
+                  <option value="PRESSAO">Pressão (Bar)</option>
+                  <option value="UMIDADE">Umidade (%)</option>
+                  <option value="VIBRACAO">Vibração (mm/s)</option>
+                  <option value="CORRENTE">Corrente (A)</option>
+                  <option value="TENSAO">Tensão (V)</option>
+                </select>
+                <span class="field-error" id="err-type"></span>
+              </div>
+
+              <div class="field-row">
+                <div class="field-group">
+                  <label class="field-label" for="sensor-min">Limite Mínimo</label>
+                  <input class="field-input" type="number" id="sensor-min" placeholder="0" step="any" />
+                  <span class="field-error" id="err-min"></span>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="sensor-max">Limite Máximo</label>
+                  <input class="field-input" type="number" id="sensor-max" placeholder="100" step="any" />
+                  <span class="field-error" id="err-max"></span>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="sensor-value">Valor Atual</label>
+                <input class="field-input" type="number" id="sensor-value" placeholder="ex: 78.5" step="any" onkeyup="previewStatus()" />
+                <span class="field-error" id="err-value"></span>
+              </div>
+
+              <div id="status-preview" class="status-preview hidden"></div>
+
+              <button type="submit" class="btn-primary" id="btn-add">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                  <path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+                Cadastrar Sensor
+              </button>
+            </form>
+          </div>
+
+          <!-- FILTER -->
+          <div class="sidebar-section">
+            <h2 class="section-title">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <path d="M2 4h12M4 8h8M6 12h4" stroke="#00d4ff" stroke-width="1.5" stroke-linecap="round"/>
+              </svg>
+              Filtrar por Categoria
+            </h2>
+            <div class="filter-group" id="filter-group">
+              <button class="filter-btn active" data-filter="TODOS" onclick="setFilter('TODOS')">Todos</button>
+              <button class="filter-btn" data-filter="TEMPERATURA" onclick="setFilter('TEMPERATURA')">Temperatura</button>
+              <button class="filter-btn" data-filter="PRESSAO" onclick="setFilter('PRESSAO')">Pressão</button>
+              <button class="filter-btn" data-filter="UMIDADE" onclick="setFilter('UMIDADE')">Umidade</button>
+              <button class="filter-btn" data-filter="VIBRACAO" onclick="setFilter('VIBRACAO')">Vibração</button>
+              <button class="filter-btn" data-filter="CORRENTE" onclick="setFilter('CORRENTE')">Corrente</button>
+              <button class="filter-btn" data-filter="TENSAO" onclick="setFilter('TENSAO')">Tensão</button>
+            </div>
+          </div>
+
+          <!-- STATS SUMMARY -->
+          <div class="sidebar-section">
+            <h2 class="section-title">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <rect x="2" y="8" width="3" height="6" rx="1" fill="#00d4ff"/>
+                <rect x="6.5" y="5" width="3" height="9" rx="1" fill="#00d4ff" opacity=".7"/>
+                <rect x="11" y="2" width="3" height="12" rx="1" fill="#00d4ff" opacity=".5"/>
+              </svg>
+              Estatísticas
+            </h2>
+            <div id="stats-summary" class="stats-summary">
+              <p class="empty-stats">Nenhum sensor cadastrado.</p>
+            </div>
+          </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+
+          <!-- SENSOR GRID -->
+          <div class="content-header">
+            <h1 class="content-title" id="content-title">Todos os Sensores</h1>
+            <button class="btn-danger-sm" onclick="clearAllSensors()" id="btn-clear">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                <path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+              </svg>
+              Limpar Tudo
+            </button>
+          </div>
+
+          <div id="sensor-grid" class="sensor-grid">
+            <div class="empty-state" id="empty-state">
+              <svg width="64" height="64" viewBox="0 0 64 64" fill="none" opacity=".3">
+                <circle cx="32" cy="32" r="30" stroke="#00d4ff" stroke-width="2"/>
+                <circle cx="32" cy="32" r="10" fill="#00d4ff"/>
+                <path d="M32 8 L32 16" stroke="#00d4ff" stroke-width="2" stroke-linecap="round"/>
+                <path d="M32 48 L32 56" stroke="#00d4ff" stroke-width="2" stroke-linecap="round"/>
+                <path d="M8 32 L16 32" stroke="#00d4ff" stroke-width="2" stroke-linecap="round"/>
+                <path d="M48 32 L56 32" stroke="#00d4ff" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+              <p>Nenhum sensor cadastrado.</p>
+              <small>Use o formulário ao lado para adicionar dispositivos de campo.</small>
+            </div>
+          </div>
+
+          <!-- CHART -->
+          <div class="chart-section" id="chart-section">
+            <div class="chart-header">
+              <h2 class="section-title">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                  <rect x="1" y="8" width="3" height="7" rx="1" fill="#00d4ff"/>
+                  <rect x="6" y="4" width="3" height="11" rx="1" fill="#00d4ff" opacity=".8"/>
+                  <rect x="11" y="1" width="3" height="14" rx="1" fill="#00d4ff" opacity=".6"/>
+                </svg>
+                Gráfico Comparativo de Médias por Categoria
+              </h2>
+            </div>
+            <div class="chart-container">
+              <canvas id="sensor-chart"></canvas>
+            </div>
+          </div>
+
+        </main>
+      </div>
+
+    </div>
+
+    <script src="./src/app.js"></script>
+  </body>
+</html>
